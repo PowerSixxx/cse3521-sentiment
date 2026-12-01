@@ -200,7 +200,7 @@ The entry point is `app.py`, which organizes the interface into three tabs: *Liv
 
 ### 4.2 User experience
 
-![Deployed Streamlit interface showing an example prediction (Live prediction tab, "Mixed" example).](figures/m3_app_results.png){width=80%}
+![Deployed Streamlit interface showing an example prediction (Live prediction tab example).](figures/m3_app_main.png){width=80%}
 
 A typical interaction takes a few seconds. On the *Live prediction* tab, the user either types or pastes a review into the text box or clicks one of four example buttons (*Positive*, *Negative*, *Mixed* and *Negation*), which fill the box with a prepared review. A review can also be passed in the URL (`?review=...`), which makes it easy to share a demo link. When the user clicks **Predict sentiment**, the app shows one column per model. Each column displays the predicted label with its confidence (for example, "Negative · 96.3% confident") and a bar showing P(positive). The app does not ask the user to choose a model: all three always run, because comparing them is part of what the app communicates.
 
@@ -233,7 +233,7 @@ A new maintainer can run the app with `pip install -r requirements.txt` followed
 
 **Henry Benner — ML Engineer (classical).** As the Classical Machine Learning Engineer, I developed and maintained notebooks/classical_models.ipynb for our project. I worked on implementing a majority-class baseline, Multinomial Naive Bayes using Bag of Words, and Logistic Regression using TF-IDF features. I trained and tuned both models using cross-validation and evaluated their performance using accuracy, precision, recall, F1-score, and confusion matrices. I also examined incorrectly classified reviews and compared the performance of both classical models. Lastly, I stored the trained models as .joblib files so they could be used in our Streamlit application.
 
-**Tarun Shivakumar — Data Engineer and Analyst / Writer.** 
+**Tarun Shivakumar — Data Engineer and Analyst / Writer.** I did the data preparation, cleaning, and initial database for model implementation as design. I wrote all data related sections in milestone checkpoints.
 
 **Andrew Kobasko — Project Lead and ML Engineer (deep).** I led the complication of milestones 2, 3, and 4 since the inception of the project. I reviewed all of the work prior to submission, I requested changes where necessary and ensured consistency between all of our work. I also implemented additional data cleaning dimensions such as handling contractions and consistent word formatting. From there, I implemented the TF-IDF + FFNN Model and ran hyperparameter optimization for variables on my computer.
 
