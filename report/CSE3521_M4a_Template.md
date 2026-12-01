@@ -11,21 +11,17 @@
 
 ## 1. Executive Summary
 
-*Target: 0.5 page*
+As a global user experience manager for Amazon online retail, one of the largest challenges we face is being able to determine what words correlate to either a poor or excellent experience for a product en masse. More precisely, if a product is reviewed poorly, was it a result of poor product design or did the user provide a poor review due to damage during shipment? We can use this information to target business improvements across various business segments, logistics, product management, and user-experience design. A traditional approach utilizing analysts to manually conduct analysis is no longer sufficient for our business scale, the quantity of reviews across all of our products does not allow for accurate assessment. Instead, we implemented and tested multiple model types to determine which would work best for our needs. With accuracy being our number one decision driver. We aim to automate the process of determining what users seek the most in a product, or are dissatisfied by the most. 
 
-[Introduce the business or user problem addressed by automated sentiment classification. Explain why manual review analysis is difficult and define the scope of the binary classification system. Identify intended users and the practical decisions the system could support.]
-
-[Summarize the delivered solution, the best-performing model, its held-out macro F1 and improvement over the baseline. Mention the most consequential limitation and the final deployment status. Write this section last so that every claim is supported by the report.]
+Based on our experiments, an TF-IDF + FFNN model approach would work the best for our business needs. This model is training on our internal review data, it predicts whether a given review or sentence is either positive or negative sentiment. Removal or the addition of keywords within a sentence will recalculate results, helping determine what words push results in either direction.
 
 **Table 1. Final project outcomes**
 
 | Outcome | Final result |
 |---|---|
-| Best-performing model | [Model] |
-| Held-out macro F1 | [Value] |
-| Negative-class F1 | [Value] |
-| Improvement over baseline | [Percentage points] |
-| Application delivery | [Verified deployment status] |
+| Best-performing model | TF-IDF + FFNN |
+| Held-out macro F1 | 0.8776 |
+| Accuracy | 0.9313 |
 
 ## 2. Dataset and Feature Engineering
 
