@@ -52,15 +52,18 @@ def basic_clean(value: str) -> str:
 
 @st.cache_resource
 def load_cleaner():
-    """Use the team's shared preprocess() so a new review gets the same treatment as
-    the training data (HTML, quotes, spelling, contractions, negation commas).
-    If scripts/preprocessing.py or pyspellchecker is missing, fall back to basic_clean."""
+    """Use the team's shared preprocess() so a new review gets exactly the same
+    treatment as the training data (HTML, quotes, spelling, contractions, negation
+    commas): it is the function clean_reviews_script_final.py used to build
+    group_cleaned_seed44.csv. If pyspellchecker is missing, fall back to basic_clean."""
     try:
         from scripts.preprocessing import preprocess
 
-        preprocess("test dont")  # fail here, not in the middle of a prediction
-        return preprocess, "shared preprocess() (scripts/preprocessing.py)"
-    except Exception:
+        if preprocess("test dont") != "test don't":  # fail here, not mid-prediction
+            raise RuntimeError("preprocess() did not normalize contractions")
+        return preprocess, "team preprocessing (scripts/preprocessing.py, same as training)"
+    except Exception as exc:
+        print(f"WARNING: falling back to basic cleaning: {exc!r}", flush=True)
         return basic_clean, "basic HTML/whitespace cleaning"
 
 
