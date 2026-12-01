@@ -5,9 +5,7 @@
 **The Ohio State University · Data seed: 44 · Submission: [Date]**  
 **GitHub repository:** https://github.com/PowerSixxx/cse3521-sentiment  
 **Live application:** https://cse3521-sentiment.streamlit.app  
-**Release / commit:** [Version or commit hash]
 
-<!-- AUTHORING GUIDE: Target 8–12 pages excluding appendices. Use complete paragraphs throughout. Replace bracketed prompts and remove unused tables/figures. Figure paths are placeholders; supply the actual files before rendering. Suggested allocation: executive summary 0.5 page; dataset 2 pages; models 3 pages; system 1 page; contributions 1 page; lessons 1 page; references 0.5–1 page. No separate cover page is necessary. -->
 
 ## 1. Executive Summary
 
@@ -24,8 +22,6 @@ Based on our experiments, an TF-IDF + FFNN model approach would work the best fo
 | Accuracy | 0.9313 |
 
 ## 2. Dataset and Feature Engineering
-
-*Target: 1–2 pages*
 
 ### 2.1 Data source and problem formulation
 
@@ -88,18 +84,22 @@ For Section 7 (References), replacing the dataset placeholder line:
 
 | Component | Bag-of-Words | TF-IDF |
 |---|---|---|
-| Models using representation | [Insert] | [Insert] |
-| N-gram range | — | — |
-| Minimum document frequency | — | — |
-| Maximum features | — | — |
-| Actual feature dimension | — | — |
-| Weighting / normalization | — | — |
+| N-gram range | (1, 2) | (1, 2) |
+| Minimum document frequency | 2 | 2 |
+| Maximum features | 50000 | 50000 |
+| Actual feature dimension | 50000 | 50000 |
+| Weighting / normalization | Raw Term Freq | Term Freq * Inverse Doc Freq |
 
-[Justify the final representation choices using observed results or architectural reasoning, distinguishing the two. Confirm that vectorizers were fitted only on the appropriate training data and reused for inference.]
+The feature configuration between both models is similar. This is the intended purpose in order to preserve interpretation of results between models. The TF-IDF configuration was kept for the Bayes Naive, Log-Reg, and FFNN implementations for interpretability of results. 
+
+**Design Choices**
+N-Gram Range: Attempts to capture meaning in context by allowing pairs. For example, contractions can be combined with verbs with this choice, "won't purchase" and "will purchase" preserves meaning in context. Standalone words lose order.
+Minimum Document Frequency: A minimum of two was selected in order to best highlight patterns in data. A minimum of one will contribute to model overfitting and act as noise.
+Maximum Features: 50k features selected to reduce over fitment and noise caused by filler words or words without much contribution to sentiment ratings.
+Actual Feature Dimension: Actual dimension meets the max as the total unique features exceeds our max selection.
+Weighting / Normalization: Used definition of each configuration. No weight assigned to either positive or negative sentiment specifically. 
 
 ## 3. Models and Results
-
-*Target: 2–3 pages*
 
 ### 3.1 Classical Machine Learning Models
 
@@ -170,7 +170,6 @@ Design Choices:
 7. Batch size and epochs: Hyperparameter search tuned result.
 8. Regularization / early stopping : Hyperparameter search tuned result.
    
-
 **Advantage:** 
 
 The most substantial improvement to a FFNN approach over classical models for our application would be the ability for FFNN models to learn patterns in non-linear relationships. This is most significant when meaning from reviews is derived by words in context, rather than words on their own. However, the practical benefit of this feature depends on the data. If the majority of the reviews have positive sentiment, and utilize language that is not bound to context. Then the practical benefit of the model would be low as the relationship is generally linear. However, in our application, there were a few cases of language bound to context. An improvement to false predictions is visible by the corresponding confusion matrix relative to other model matrices. 
@@ -190,19 +189,8 @@ These examples show how mixed opinions can make sentiment classification more di
 Another possible issue is negation. Phrases such as "not very good" contain positive words like "good," but still have a negative sentiment. Since Naive Bayes primarily relies on word frequencies, it can struggle with the context of these phrases.
 
 One other limitation was the imbalance between positive and negative reviews in the dataset. Since most reviews were positive, a model could achieve high accuracy without identifying every negative review. This is why we also used macro F1-score and negative-class recall when comparing performance.
-**Table 8. Representative held-out classification errors**
-
-| Review excerpt | True / predicted | Model | Observed failure pattern |
-|---|---|---|---|
-| [Actual example] | [Labels] | [Model] | [Analysis] |
-| [Actual example] | [Labels] | [Model] | [Analysis] |
-| [Actual example] | [Labels] | [Model] | [Analysis] |
-
-[Discuss evidence of difficulties with negation, mixed sentiment, sarcasm, rare vocabulary or ambiguous labels only where observed. Explain the implications of class imbalance, domain specificity and the exclusion of neutral reviews. Conclude with why the selected model is appropriate for the intended application and what its predictions should not be used to infer.]
 
 ## 4. System Description
-
-*Target: 1 page*
 
 ### 4.1 Delivered application and architecture
 
@@ -243,74 +231,32 @@ A new maintainer can run the app with `pip install -r requirements.txt` followed
 
 ## 5. Individual Contributions
 
-*Target: 0.5–1 page*
-
 **Baowen Liu — App Engineer.** As the App Engineer, I built and deployed our Streamlit application (`app.py`). In M1, I set up the GitHub repository structure, the README, the data download instructions (`data/README.md`) and the first `requirements.txt`, and drafted the project charter. In M2, I added the TF-IDF representation and the feature visualizations (top terms and the SVD scatter plot) to `notebooks/feature_engineering.ipynb`, built the first app skeleton with live Naive Bayes predictions, and wrote the updated timeline and progress log. In M3, I expanded the app into its three tabs: side-by-side live predictions with confidence scores, the "Why?" word-contribution panels for Naive Bayes and Logistic Regression, and a warning when the models disagree; the model performance tab; and the About-the-data tab. I wrote `scripts/export_metrics.py` so that the performance tab reads the same test-set metrics we report, and `scripts/ffnn_model.py` so that Andrew's PyTorch FFNN could be served through the same interface as the scikit-learn pipelines. I then deployed the app to Streamlit Community Cloud, switching to a CPU-only PyTorch build so that it fits the free tier. For M4, I tested the app end to end, created the system architecture figure and wrote Section 4 of this report.
 
 **Henry Benner — ML Engineer (classical).** As the Classical Machine Learning Engineer, I developed and maintained notebooks/classical_models.ipynb for our project. I worked on implementing a majority-class baseline, Multinomial Naive Bayes using Bag of Words, and Logistic Regression using TF-IDF features. I trained and tuned both models using cross-validation and evaluated their performance using accuracy, precision, recall, F1-score, and confusion matrices. I also examined incorrectly classified reviews and compared the performance of both classical models. Lastly, I stored the trained models as .joblib files so they could be used in our Streamlit application.
 
-**Tarun Shivakumar — Data Engineer and Analyst / Writer.** [Describe specific completed data engineering, reproducibility, analysis and report contributions. Identify concrete deliverables.]
+**Tarun Shivakumar — Data Engineer and Analyst / Writer.** 
 
-**Andrew Kobasko — Project Lead and ML Engineer (deep).** [Describe specific completed preprocessing, FFNN development, experimentation, evaluation, coordination and report contributions. Identify concrete deliverables.]
+**Andrew Kobasko — Project Lead and ML Engineer (deep).** I led the complication of milestones 2, 3, and 4 since the inception of the project. I reviewed all of the work prior to submission, I requested changes where necessary and ensured consistency between all of our work. I also implemented additional data cleaning dimensions such as handling contractions and consistent word formatting. From there, I implemented the TF-IDF + FFNN Model and ran hyperparameter optimization for variables on my computer.
 
-<!-- Confirm roles and completed work with each member. Use one short paragraph per member, covering the entire project rather than only the last milestone. -->
 
 ## 6. Lessons Learned and Future Work
 
-*Target: 0.5–1 page*
-
 ### 6.1 Project retrospective
 
-( Henry) Throughout this project, I learned how different text representations and machine learning models can affect sentiment classification. One of the big things that I noticed was that accuracy alone does not always show exactly how well a model can perform, especially when the dataset contains more positive reviews than negative reviews.
+Throughout this project, we learned how different text representations and machine learning models can affect sentiment classification. One of the big things that I noticed was that accuracy alone does not always show exactly how well a model can perform, especially when the dataset contains more positive reviews than negative reviews.
 
-On top of this, I learned how hyperparameter tuning can help improve a model's performance. By comparing Naive Bayes and Logistic Regression, I was able to see how different approaches can produce varying results using the same dataset.
+On top of this, we learned how hyperparameter tuning can help improve a model's performance. By comparing Naive Bayes and Logistic Regression, I was able to see how different approaches can produce varying results using the same dataset. We also think that we could have employed the models from a more practical business sense perspective. For example, we could have tuned the models to all focus on negative sentiment, as from a business perspective, potential indicators of revenue loss represent a real practical business solution. 
+
+Working with real data, we also realized the extent of data cleaning required, this differs from the typical datasets we work in academia, which already are highly cleaned and consistent. Working with real data allowed us to understand real constraints.
+
 ### 6.2 Recommended next steps
 
-(Henry) If I had more time, I would experiment with more feature representations and hyperparameter settings. I would also focus on improving how the models handle negation and reviews containing positive and negative language together.
+ If we had more time, I would experiment with more feature representations and hyperparameter settings. I would also focus on improving how the models handle negation and reviews containing positive and negative language together.
 
-[Close with a concise assessment of what the project delivered, its demonstrated value and the conditions under which the system is suitable for use.]
 
 ## 7. References
 
-[Use one consistent citation style throughout. Cite the dataset, papers, algorithms, libraries and documentation actually relied upon. Ensure all in-text citations have matching references.]
+- Amazon Fine Food Reviews.  https://www.kaggle.com/datasets/snap/amazon-fine-food-reviews
+  
 
-- Amazon Fine Food Reviews. [Complete dataset citation]. https://www.kaggle.com/datasets/snap/amazon-fine-food-reviews
-- [Author(s). (Year). Title. Publication. DOI or URL.]
-- [Software author or organization. (Year/version). Documentation title. URL.]
-
-\newpage
-
-## Appendix A. Reproducibility and Technical Handover
-
-[Optional; excluded from the main page count. Confirm all commands and paths against the final repository.]
-
-```bash
-git clone https://github.com/PowerSixxx/cse3521-sentiment.git
-cd cse3521-sentiment
-pip install -r requirements.txt
-streamlit run app.py
-```
-
-| Step | Final instruction / repository file |
-|---|---|
-| Environment | [Python version and dependencies] |
-| Data acquisition | [Download and storage path] |
-| Sampling and preprocessing | [Script, seed and command] |
-| Dataset splitting | [Script and seed] |
-| Classical model training | [Command or notebook] |
-| FFNN training | [Command or notebook] |
-| Evaluation | [Command or notebook] |
-| Model artifact retrieval | [Path or instructions] |
-
-## Appendix B. Supplementary Experimental Results
-
-[Include additional hyperparameter trials, threshold experiments, ablation results, full classification reports or training curves. Reference relevant appendix items from the main report. Do not introduce unsupported conclusions.]
-
-| Experiment | Configuration change | Validation macro F1 | Validation negative F1 |
-|---|---|---:|---:|
-| [Baseline] | [Configuration] | — | — |
-| [Trial] | [Change] | — | — |
-
-## Appendix C. Additional Application Documentation
-
-[Include additional screenshots, deployment instructions or known issues if useful for handover. Remove this appendix if unnecessary.]
