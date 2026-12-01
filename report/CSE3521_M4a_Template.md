@@ -82,22 +82,36 @@ We use a seed-44 sample of 50,000 Amazon Fine Food Reviews. Reviews rated **1–
 
 *Target: 2–3 pages*
 
-### 3.1 Experimental design and evaluation criteria
+### 3.1 Classical Machine Learning Models
 
-[Describe the majority-class baseline, Multinomial Naive Bayes, Logistic Regression and Feedforward Neural Network (FFNN), plus any additional models actually trained. Explain hyperparameter selection, validation procedures, class imbalance handling and threshold selection. Define macro F1 as the primary metric if retained, and explain why accuracy alone is insufficient. Confirm that the held-out test set was not used for model selection, if true.]
+For this project, I worked on implementing two different classical machine learning models. I worked with Multinomial Naive Bayes and Logistic Regression to classify Amazon food reviews as either positive or negative.
+
+For the Multinomial Naive Bayes model, I used Bag of Words to convert the review text into numerical features. This allowed the model to classify reviews based on the frequencies of words and phrases. I used cross-validation to tune the model and found that the best alpha value was 0.5.
+
+For Logistic Regression, I used TF-IDF features. This considers the importance of words within a review compared to the rest of the dataset. I also used GridSearchCV to test different regularization strengths and class weights. The best settings were C = 10 and balanced class weights.
+
+Both models were evaluated using accuracy, precision, recall, F1-score, and confusion matrices.
 
 ### 3.2 Final model comparison
 
-**Table 5. Model performance on the common held-out test set**
+A majority-class baseline was used to compare these models, which always predicts positive sentiment.
 
-| Model | Accuracy | Macro precision | Macro recall | Macro F1 | Training time (s) |
-|---|---:|---:|---:|---:|---:|
-| Majority class | — | — | — | — | — |
-| Multinomial NB (BoW) | — | — | — | — | — |
-| Logistic Regression (TF-IDF) | — | — | — | — | — |
-| FFNN | — | — | — | — | — |
 
-[Bold the best result in each metric column. Specify hardware, timing boundaries, metric averaging and whether tuning time is included. Add rows for any other evaluated models.]
+| Model | Accuracy | Macro Precision | Macro Recall | Macro F1 |
+|---|---:|---:|---:|---:|
+| Majority Class | 0.8400 | 0.4200 | 0.5000 | 0.4565 |
+| Multinomial Naive Bayes | 0.9177 | 0.8397 | 0.8695 | 0.8535 |
+| Logistic Regression | 0.9286 | 0.8597 | 0.8855 | 0.8718 |
+| Feedforward Neural Network | 0.9313 | 0.8643 | 0.8906 | 0.8766 |
+
+
+After both classical models were trained, Logistic Regression achieved an accuracy of 92.86% compared to 91.77% for Naive Bayes. Logistic Regression also had a higher macro F1-score of 0.8718 compared to 0.8535 for Naive Bayes.
+
+This demonstrates how Logistic Regression performed a little bit better overall. One possible reason is that TF-IDF gives more importance to useful words, while Logistic Regression learns how strongly those features relate to positive versus negative sentiment.
+
+The Logistic Regression model correctly classified 1,127 of the 1,371 negative reviews in the test set, while Naive Bayes correctly classified 1,095. This illustrates how Logistic Regression was also slightly better at identifying negative sentiment.
+
+Both models performed well, but Logistic Regression was the better-performing classical model for our project.
 
 **Table 6. Class-specific performance**
 
@@ -132,10 +146,15 @@ We use a seed-44 sample of 50,000 Amazon Fine Food Reviews. Reviews rated **1–
 
 ### 3.4 Error analysis and limitations
 
-![Confusion matrices for the final models on the held-out test set.](figures/m4_confusion_matrices.png){width=90%}
+I also looked over incorrectly classified reviews to understand where the models had their weak points. Some of these reviews contained negative and positive language, which made it difficult to identify which sentiment category they fell into.
 
-[Compare false positives and false negatives, emphasizing shared failure patterns and differences between models. Describe how misclassified examples were selected and distinguish illustrative examples from systematically measured error frequencies.]
+For example, one negative review described the idea of a product as great but later explained how the reviewer did not really like the product. Another positive review mentioned a problem with the expiration date but still described the product positively.
 
+These examples show how mixed opinions can make sentiment classification more difficult overall.
+
+Another possible issue is negation. Phrases such as "not very good" contain positive words like "good," but still have a negative sentiment. Since Naive Bayes primarily relies on word frequencies, it can struggle with the context of these phrases.
+
+One other limitation was the imbalance between positive and negative reviews in the dataset. Since most reviews were positive, a model could achieve high accuracy without identifying every negative review. This is why we also used macro F1-score and negative-class recall when comparing performance.
 **Table 8. Representative held-out classification errors**
 
 | Review excerpt | True / predicted | Model | Observed failure pattern |
@@ -181,7 +200,7 @@ We use a seed-44 sample of 50,000 Amazon Fine Food Reviews. Reviews rated **1–
 
 **Baowen Liu — App Engineer.** [Describe specific completed application functionality, model integration, deployment, testing and report contributions. Identify concrete deliverables.]
 
-**Henry Benner — ML Engineer (classical).** [Describe specific completed classical model development, feature engineering, evaluation and report contributions. Identify concrete deliverables.]
+**Henry Benner — ML Engineer (classical).** As the Classical Machine Learning Engineer, I developed and maintained notebooks/classical_models.ipynb for our project. I worked on implementing a majority-class baseline, Multinomial Naive Bayes using Bag of Words, and Logistic Regression using TF-IDF features. I trained and tuned both models using cross-validation and evaluated their performance using accuracy, precision, recall, F1-score, and confusion matrices. I also examined incorrectly classified reviews and compared the performance of both classical models. Lastly, I stored the trained models as .joblib files so they could be used in our Streamlit application.
 
 **Tarun Shivakumar — Data Engineer and Analyst / Writer.** [Describe specific completed data engineering, reproducibility, analysis and report contributions. Identify concrete deliverables.]
 
@@ -195,11 +214,12 @@ We use a seed-44 sample of 50,000 Amazon Fine Food Reviews. Reviews rated **1–
 
 ### 6.1 Project retrospective
 
-[Explain what surprised the team about real-world review data, including data quality, ambiguous sentiment, class imbalance or the competitiveness of simpler models, as supported by actual observations. Discuss which technical decisions worked well and which would be changed if the project restarted. Connect each lesson to a concrete result or experience.]
+( Henry) Throughout this project, I learned how different text representations and machine learning models can affect sentiment classification. One of the big things that I noticed was that accuracy alone does not always show exactly how well a model can perform, especially when the dataset contains more positive reviews than negative reviews.
 
+On top of this, I learned how hyperparameter tuning can help improve a model's performance. By comparing Naive Bayes and Logistic Regression, I was able to see how different approaches can produce varying results using the same dataset.
 ### 6.2 Recommended next steps
 
-[Identify the most valuable improvements with additional time. Explain how each would address a documented limitation, how it could be evaluated, and why it was not included in the final scope. Potential directions include contextual text representations, improved minority-class detection, independent domain validation or better application monitoring. Prioritize based on actual findings.]
+(Henry) If I had more time, I would experiment with more feature representations and hyperparameter settings. I would also focus on improving how the models handle negation and reviews containing positive and negative language together.
 
 [Close with a concise assessment of what the project delivered, its demonstrated value and the conditions under which the system is suitable for use.]
 
