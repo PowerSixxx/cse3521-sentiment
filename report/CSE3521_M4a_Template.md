@@ -78,8 +78,6 @@ For Section 7 (References), replacing the dataset placeholder line:
 
 ### 2.3 Feature representation and final design decisions
 
-[Explain the Bag-of-Words and TF-IDF representations, including n-gram ranges, vocabulary sizes, frequency cutoffs and normalization where applicable. Discuss the trade-offs between count-based and weighted features, sparsity, computational cost, and the limited representation of word order.]
-
 **Table 4. Final feature configurations**
 
 | Component | Bag-of-Words | TF-IDF |
@@ -202,7 +200,7 @@ The entry point is `app.py`, which organizes the interface into three tabs: *Liv
 
 ### 4.2 User experience
 
-![Deployed Streamlit interface showing an example prediction (Live prediction tab, "Mixed" example).](figures/m4_app_interface.png){width=80%}
+![Deployed Streamlit interface showing an example prediction (Live prediction tab, "Mixed" example).](figures/m3_app_results.png){width=80%}
 
 A typical interaction takes a few seconds. On the *Live prediction* tab, the user either types or pastes a review into the text box or clicks one of four example buttons (*Positive*, *Negative*, *Mixed* and *Negation*), which fill the box with a prepared review. A review can also be passed in the URL (`?review=...`), which makes it easy to share a demo link. When the user clicks **Predict sentiment**, the app shows one column per model. Each column displays the predicted label with its confidence (for example, "Negative · 96.3% confident") and a bar showing P(positive). The app does not ask the user to choose a model: all three always run, because comparing them is part of what the app communicates.
 
