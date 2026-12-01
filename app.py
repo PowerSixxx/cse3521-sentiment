@@ -12,7 +12,6 @@ from pathlib import Path
 import html
 import json
 import re
-from collections import Counter
 
 import numpy as np
 import pandas as pd
@@ -53,20 +52,14 @@ def basic_clean(value: str) -> str:
 
 @st.cache_resource
 def load_cleaner():
-    """Use the team's cleaning script if it is available, so a new review gets the
-    same treatment as the training data (quotes, spelling, contractions, negation
-    commas). If the script or pyspellchecker is missing, fall back to basic_clean."""
+    """Use the team's shared preprocess() so a new review gets the same treatment as
+    the training data (HTML, quotes, spelling, contractions, negation commas).
+    If scripts/preprocessing.py or pyspellchecker is missing, fall back to basic_clean."""
     try:
-        from scripts import clean_reviews_script_final as cr
+        from scripts.preprocessing import preprocess
 
-        def full_clean(value: str) -> str:
-            text = cr.normalize_quotes(cr.clean_review(value))
-            text = cr.correct_review(text, 0, [], Counter())
-            text = cr.normalize_contractions(text)
-            return cr.normalize_negation_commas(text)
-
-        full_clean("test dont")  # fail here, not in the middle of a prediction
-        return full_clean, "team cleaning script (scripts/clean_reviews_script_final.py)"
+        preprocess("test dont")  # fail here, not in the middle of a prediction
+        return preprocess, "shared preprocess() (scripts/preprocessing.py)"
     except Exception:
         return basic_clean, "basic HTML/whitespace cleaning"
 
