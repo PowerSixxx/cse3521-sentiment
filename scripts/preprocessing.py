@@ -138,6 +138,25 @@ URL_RE = re.compile(
     re.IGNORECASE
 )
 
+def outside_urls(text, rewrite):
+    """
+    Apply rewrite(str) -> str to the text between URLs only; URLs are copied
+    through unchanged, so e.g. ".../dont-buy-this/dp/..." keeps its spelling.
+    """
+
+    pieces = []
+    last = 0
+
+    for url in URL_RE.finditer(text):
+        pieces.append(rewrite(text[last:url.start()]))
+        pieces.append(url.group(0))
+        last = url.end()
+
+    pieces.append(rewrite(text[last:]))
+
+    return "".join(pieces)
+
+
 QUOTE_TRANSLATION = str.maketrans({
     "‘": "'", "’": "'", "‛": "'", "′": "'", "´": "'",
     "“": '"', "”": '"', "‟": '"', "″": '"',
@@ -308,7 +327,7 @@ def normalize_contractions(text):
 
         return original
 
-    return WORD_RE.sub(replace_match, text)
+    return outside_urls(text, lambda part: WORD_RE.sub(replace_match, part))
 
 
 # ============================================================
@@ -341,7 +360,7 @@ def normalize_negation_commas(text):
         "I won't, buy it" -> "I won't buy it"
     """
 
-    return NEGATION_COMMA_RE.sub(r"\1", text)
+    return outside_urls(text, lambda part: NEGATION_COMMA_RE.sub(r"\1", part))
 
 
 # ============================================================
@@ -376,18 +395,9 @@ def correct_review(text, row_index, audit, counts):
         return corrected
 
     # Correct only the text between URLs; URLs are copied through unchanged.
-    pieces = []
-    last = 0
+    counts["protected_url"] += sum(1 for _ in URL_RE.finditer(text))
 
-    for url in URL_RE.finditer(text):
-        pieces.append(WORD_RE.sub(replace_match, text[last:url.start()]))
-        pieces.append(url.group(0))
-        counts["protected_url"] += 1
-        last = url.end()
-
-    pieces.append(WORD_RE.sub(replace_match, text[last:]))
-
-    return "".join(pieces)
+    return outside_urls(text, lambda part: WORD_RE.sub(replace_match, part))
 
 
 def correct_text(text, row_index=-1, audit=None, counts=None):
@@ -411,8 +421,16 @@ def correct_text(text, row_index=-1, audit=None, counts=None):
     # Final contraction standardization.
     after = normalize_contractions(after)
 
-    # Remove commas immediately after negations.
-    after, removed = NEGATION_COMMA_RE.subn(r"\1", after)
+    # Remove commas immediately after negations (outside URLs).
+    removed = 0
+
+    def drop_commas(part):
+        nonlocal removed
+        part, n = NEGATION_COMMA_RE.subn(r"\1", part)
+        removed += n
+        return part
+
+    after = outside_urls(after, drop_commas)
 
     # Safety check.
     if not after.strip():
