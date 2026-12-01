@@ -33,33 +33,56 @@
 
 ### 2.1 Data source and problem formulation
 
-We use a seed-44 sample of 50,000 Amazon Fine Food Reviews. Reviews rated **1–2 stars** are labeled negative, and reviews rated **4–5 stars** are labeled positive; 3-star reviews are excluded.
+Our data comes from the Amazon Fine Food Reviews dataset (McAuley & Leskovec, 2013), distributed through Kaggle by the Stanford Network Analysis Project. It contains 568,454 reviews written between 1999 and 2012. Each review has a free-text body (`Text`), a short title (`Summary`), a 1–5 star rating (`Score`), product and user identifiers, a timestamp and helpfulness votes. Following the course setup, we work from a 50,000-review random sample drawn with seed 44 (`df.sample(n=50000, random_state=44)`). This keeps training and hyperparameter search fast enough to run on a laptop, and the fixed seed means every team member works with exactly the same rows. Our sample covers 20,791 products and 40,274 reviewers, with reviews dated January 2000 to October 2012. The model input is the review body only. `Summary` is cleaned but not used as a feature.
 
-[Describe the original dataset, sampling rationale, input fields, target construction and scope. Explain that star ratings are proxy sentiment labels and discuss any resulting label noise or selection bias. Cite the dataset.]
+We frame the task as binary sentiment classification. Reviews rated **1–2 stars** are labeled *negative* and reviews rated **4–5 stars** are labeled *positive*. The 3,803 three-star reviews (7.6% of the sample) are excluded. Star ratings are only a *proxy* for the sentiment expressed in the text, so the labels contain some noise. A reviewer may give four stars while describing a damaged shipment, or give two stars to a product they praise but found overpriced. Excluding three-star reviews removes the most ambiguous cases. That makes the task cleaner, but it also means our test scores overstate how well the models would do on all reviews, mixed-opinion ones included. The data also carries selection bias. Reviewers choose to write a review, and ratings are skewed toward five stars (31,743 of 50,000 sampled reviews), so negative reviews are the minority class (16.0% after cleaning). All reviews also come from a single domain (food, beverages and pet food on Amazon). For these reasons we report macro-averaged metrics and negative-class F1 alongside accuracy, and we do not assume the models transfer to other product categories.
 
 **Table 2. Final dataset composition**
 
 | Dataset stage | Total | Positive | Negative |
 |---|---:|---:|---:|
-| Initial sample | 50,000 | — | — |
-| Final cleaned dataset | — | — | — |
-| Training | — | — | — |
-| Validation | — | — | — |
-| Held-out test | — | — | — |
+| Initial sample (seed 44) | 50,000 | 38,786 | 7,411 |
+| Final cleaned dataset | 42,848 | 35,994 (84.0%) | 6,854 (16.0%) |
+| Training (classical models, incl. 3-fold CV) | 34,278 | 28,795 (84.0%) | 5,483 (16.0%) |
+| &nbsp;&nbsp;FFNN training portion | 29,993 | 25,195 (84.0%) | 4,798 (16.0%) |
+| &nbsp;&nbsp;FFNN validation portion | 4,285 | 3,600 (84.0%) | 685 (16.0%) |
+| Held-out test | 8,570 | 7,199 (84.0%) | 1,371 (16.0%) |
 
-[Report actual split sizes and class proportions. Explain how the splits were constructed, whether stratification was used, and how leakage was prevented. Clarify any overlap between cross-validation and the training/validation partitions.]
+*The initial sample also contains 3,803 three-star reviews, which are excluded. The FFNN rows are a subdivision of the training row, not additional data.*
+
+The cleaning script assigns the train/test split once and stores it in a `split` column of the cleaned dataset, so every model and notebook reads the same partition rather than re-splitting. We use a stratified 80/20 split (scikit-learn's `train_test_split`, seed 44; Pedregosa et al., 2011). Stratification keeps the 84/16 class ratio identical in every partition. The 8,570-review test set is used only once per model, for the final scores reported in Section 3. All tuning happens inside the 34,278 training reviews. The classical models select hyperparameters with 3-fold cross-validation on the training set, and their vectorizers are fit inside each fold through a scikit-learn `Pipeline`, so held-out folds never contribute vocabulary or IDF weights. The FFNN further divides the training set into a 29,993-review training portion and a stratified 4,285-review validation portion (12.5% of training, seed 44). It fits its TF-IDF vectorizer on the training portion only and uses the validation loss for early stopping (patience 5). The cleaning script also flags a 3,428-review validation slice of the training set (`is_val`). We used it only for the tokenizer comparison in Section 2.3, so that design choice was also made without the test set. Leakage through duplicate text is addressed during cleaning (Section 2.2). After all corrections, no test review's text also appears in the training set.
 
 ### 2.2 Preprocessing and data quality
 
-[Describe the final preprocessing pipeline in execution order, including HTML handling, contraction normalization, spelling correction, missing values and duplicate handling where implemented. Explain why the transformations preserve sentiment-bearing information, particularly negation. Quantify data removed or modified where measured.]
+All cleaning logic lives in one module, `scripts/preprocessing.py`. The cleaning script uses it to build the training data, and the Streamlit app applies the same `preprocess()` function to every review a user submits, so new reviews reach the models in the same form as the training text. The pipeline runs in the following order:
+
+1. **Missing values.** No sampled review is missing `Text` or `Score`, so nothing is dropped at this step. Two reviews lack a `Summary` and two lack a `ProfileName`. Neither field is a model input, so those rows are kept.
+2. **Neutral reviews.** The 3,803 three-star reviews are removed (Section 2.1), leaving 46,197.
+3. **HTML and whitespace.** 13,047 sampled reviews (26.1%) contain HTML tags, almost all `<br />` line breaks, and 171 contain HTML entities such as `&#9829;`. We decode entities, replace tags with a space and collapse repeated whitespace. Markup is not language, and left in place it would turn into meaningless tokens such as `br`.
+4. **Duplicates.** The same review text often appears several times because Amazon shows one review on every size or flavor variant of a product. 6,087 reviews fall into 2,738 groups of identical text. In every group a single reviewer wrote all the copies, and 2,736 of the groups span more than one product ID. We keep the first copy and drop 3,349 duplicates. This runs *before* the split, so the same review cannot appear in both training and test data. No duplicate group had conflicting labels. 42,848 reviews remain, with no empty texts.
+5. **Labels and split**, as described in Section 2.1.
+6. **Quote normalization.** Curly apostrophes are converted to straight ones so that `don’t` and `don't` become the same token. This changed no reviews in our sample, which already uses straight apostrophes, but it matters for text pasted into the app.
+7. **Spelling and contraction correction.** First, a hand-written list fixes contractions written without an apostrophe (`dont → don't`, `cant → can't`, `thats → that's`) and common misspellings (1,343 edits). Second, a dictionary corrector (pyspellchecker; Barrus, 2024) makes another 5,551 edits, for example `flavour → flavor`, `definately → definitely` and `protien → protein`. The dictionary corrector is deliberately conservative. It only changes words of at least five letters that are not in its English dictionary. It acts only when there is exactly one candidate within one edit, and that candidate is a common word (frequency of at least 100 in the dictionary's word list) at least 20 times more frequent than the original word. It never changes URLs, contractions, a protected list of negations and sentiment words (`not`, `never`, `disappointed`, `delicious`, …) or a short allow-list of 17 brand and food terms (`keurig`, `stevia`, `gluten`, …). Words with several plausible corrections (8,926) or no candidate (13,377) are left unchanged. In total 6,894 words in 5,034 reviews (11.7%) are changed, and every change is logged to an audit file. The average review length is unchanged, at 78.2 words (median 55).
+8. **Negation commas.** A comma directly after a negation is removed (`don't, like → don't like`), which affected 74 reviews.
+
+These steps are designed to keep the words that carry sentiment, especially negation. We do not remove stopwords, so `not`, `no` and `never` remain available as features. We do not strip punctuation either. The classical models' tokenizers ignore it anyway, and keeping it leaves emphasis such as `!!!` and the apostrophe in `can't` for any model that can use them. Contraction normalization collapses every spelling of a negation (`dont`, `don’t`, `don't`) into a single token. Without it, the negation signal would be split across several rare features. Words shorter than five letters are never corrected, so negations and informal shorthand (`u`, `lol`, `omg`) are untouched. Informal language is rare in this data: abbreviations make up 0.047% of tokens, elongated words such as `sooo` make up 0.024%, and only 4.49% of reviews contain either. For that reason we did not build a separate slang normalizer.
+
+The audit log shows that the dictionary corrector is not error-free. It changes some brand and food names that are not in its English dictionary into similar real words. Among the 60 most frequent correction pairs, 20 are wrong in this way and account for 592 edits, including `oolong → oblong` (99), `Similac → similar` (69), `Truvia → trivia` (40), `porcini → porcine` (12) and `dogfood → dogwood` (14). We found one sentiment-bearing error: the misspelling `dispointed` became `disjointed` instead of `disappointed`. The other errors are product nouns, and the same mapping is applied to training data, test data and app input, so we expect their effect on classification to be small. Still, they change the meaning of the text, and a larger protected vocabulary of brand and ingredient names would be the first improvement to this step.
 
 **Table 3. Representative preprocessing transformations**
 
-| Raw text | Processed text | Rationale |
+| Raw text (excerpt from our sample) | Processed text | Rationale |
 |---|---|---|
-| [Actual example] | [Actual output] | [Reason] |
-| [Actual example] | [Actual output] | [Reason] |
-| [Actual example] | [Actual output] | [Reason] |
+| "It's got a great taste.`<br />`You don't feel like you are eating junk food.`<br /><br />`I recommend giving this a try." | "It's got a great taste. You don't feel like you are eating junk food. I recommend giving this a try." | HTML line breaks are replaced with a space so they do not become tokens or merge words together. |
+| "my first time with protien shakes and the first one didnt go down well … Ive been doing 2 scoops" | "my first time with protein shakes and the first one didn't go down well … I've been doing 2 scoops" | Fixes a clear typo and restores missing apostrophes, so `didn't` matches the standard negation token. |
+| "Most kids like them, a few kids  don't, but I think they're great!" | "Most kids like them, a few kids don't but I think they're great!" | Collapses repeated whitespace and removes the comma after a negation, keeping it next to the following words. |
+| "I just fell in love with Oolong tea…" | "I just fell in love with Oblong tea…" | Failure case: a product name missing from the dictionary is changed to a similar real word (see text). |
+
+For Section 7 (References), replacing the dataset placeholder line:
+
+- McAuley, J., & Leskovec, J. (2013). From amateurs to connoisseurs: Modeling the evolution of user expertise through online reviews. *Proceedings of the 22nd International Conference on World Wide Web (WWW '13)*, 897–908. Dataset: Amazon Fine Food Reviews, Stanford Network Analysis Project, https://www.kaggle.com/datasets/snap/amazon-fine-food-reviews
+- Pedregosa, F., Varoquaux, G., Gramfort, A., et al. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825–2830.
+- Barrus, T. (2024). *pyspellchecker* (Version 0.9.1) [Computer software]. https://github.com/barrust/pyspellchecker
 
 ### 2.3 Feature representation and final design decisions
 
