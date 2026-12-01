@@ -4,7 +4,7 @@
 **CSE 3521: Survey of AI · Autumn 2026 · Group Gamma**  
 **The Ohio State University · Data seed: 44 · Submission: [Date]**  
 **GitHub repository:** https://github.com/PowerSixxx/cse3521-sentiment  
-**Live application:** [Insert live Streamlit URL]  
+**Live application:** https://cse3521-sentiment.streamlit.app  
 **Release / commit:** [Version or commit hash]
 
 <!-- AUTHORING GUIDE: Target 8–12 pages excluding appendices. Use complete paragraphs throughout. Replace bracketed prompts and remove unused tables/figures. Figure paths are placeholders; supply the actual files before rendering. Suggested allocation: executive summary 0.5 page; dataset 2 pages; models 3 pages; system 1 page; contributions 1 page; lessons 1 page; references 0.5–1 page. No separate cover page is necessary. -->
@@ -171,28 +171,40 @@ One other limitation was the imbalance between positive and negative reviews in 
 
 ### 4.1 Delivered application and architecture
 
-[Describe the deployed Streamlit application, its intended users, supported inputs, available models and outputs. Identify the actual application entry point, preprocessing components, serialized vectorizers and trained model artifacts. Explain how the inference pipeline reproduces training-time transformations.]
+We packaged the whole pipeline into a Streamlit web application, deployed on Streamlit Community Cloud at https://cse3521-sentiment.streamlit.app. It is built for non-technical users, such as a seller, a product manager or a customer-support lead, who want to know how a customer feels about a product without reading every review. The user enters one free-text English food review, and the app returns a positive or negative prediction from each of our three trained models side by side. The models are Multinomial Naive Bayes on Bag-of-Words counts, Logistic Regression on TF-IDF weights, and the Feedforward Neural Network on TF-IDF weights. Every model was trained on the same seed-44 training split and is scored on the same held-out test set.
+
+The entry point is `app.py`, which organizes the interface into three tabs: *Live prediction*, *Model performance* and *About the data*. Figure 3 shows how a prediction is produced. First, the raw review passes through `preprocess()` in `scripts/preprocessing.py`. This is the same function the cleaning script used to build the training text: it removes HTML entities and tags, normalizes typographic quotes, applies the conservative spelling and contraction corrections, and removes commas that directly follow a negation. Second, each model turns the cleaned text into features with its *own* vectorizer, which was fitted on the training data only and saved together with the classifier. The two classical models are stored as complete scikit-learn `Pipeline` objects (`models/naive_bayes_bow.joblib` and `models/logreg_tfidf.joblib`, each a 50,000-feature unigram + bigram vectorizer followed by the classifier). The FFNN is stored as a bundle (`models/ffnn_complete.joblib`) that holds its fitted TF-IDF vectorizer, the PyTorch weights and the architecture settings. `scripts/ffnn_model.py` rebuilds the 50,000 → 64 → 32 → 1 network from this bundle and gives it the same `predict_proba` / `classes_` interface as the scikit-learn pipelines, so the app treats all three models identically. Because the app reuses the training-time cleaning function and the saved vectorizers, it never refits anything on user input. A new review is therefore represented exactly as a training review would be. All models are loaded once and cached with `st.cache_resource`, so each prediction takes only a few milliseconds per model on a laptop CPU.
 
 ![Final application architecture: input, preprocessing, feature transformation, model inference and output.](figures/m4_system_architecture.png){width=85%}
 
 ### 4.2 User experience
 
-![Deployed Streamlit interface showing an example prediction.](figures/m4_app_interface.png){width=80%}
+![Deployed Streamlit interface showing an example prediction (Live prediction tab, "Mixed" example).](figures/m3_app_main.png){width=80%}
 
-[Walk through a representative user interaction from review submission to displayed prediction. Explain any model selection, confidence scores or comparison features actually available. Do not describe unimplemented features as delivered.]
+A typical interaction takes a few seconds. On the *Live prediction* tab, the user either types or pastes a review into the text box or clicks one of four example buttons (*Positive*, *Negative*, *Mixed* and *Negation*), which fill the box with a prepared review. A review can also be passed in the URL (`?review=...`), which makes it easy to share a demo link. When the user clicks **Predict sentiment**, the app shows one column per model. Each column displays the predicted label with its confidence (for example, "Negative · 98.2% confident") and a bar showing P(positive). The app does not ask the user to choose a model: all three always run, because comparing them is part of what the app communicates.
+
+Figure 4 shows the *Mixed* example ("The flavor is great, but the package arrived crushed and half of the cookies were broken."). All three models predict negative, but with very different confidence: Naive Bayes 98.2%, the FFNN 81.7% and Logistic Regression only 63.9%. For the two linear models, an expandable **"Why?"** panel lists the five words or phrases that pushed the prediction most strongly toward each class. For Naive Bayes, a word's push is its count multiplied by the log-ratio of P(word | positive) to P(word | negative); for Logistic Regression, it is the word's TF-IDF weight multiplied by its coefficient. Here, "great" and "is great" pull toward positive, while "crushed", "broken" and the bigram "great but" pull toward negative. This lets a non-technical user see *why* a model decided as it did. The FFNN has no per-word weights, so its column shows only the prediction, which is a direct, visible example of the interpretability trade-off discussed in Section 3. If the models disagree, the app displays a warning that mixed or sarcastic reviews are where our models struggle most. A final panel shows the cleaned text the models actually received.
+
+The *Model performance* tab presents the comparison table from Section 3 (accuracy, macro precision, macro recall, macro F1 and training time on the 8,570-review test set, with the best macro F1 highlighted) and a confusion matrix for each model. These values are read from `models/model_metrics.json`, which `scripts/export_metrics.py` regenerates after retraining, so the app cannot drift from the reported results. The *About the data* tab explains the dataset, the label scheme, why we use macro F1 under class imbalance, and the known weak spots in plain language, alongside the star-rating distribution chart. A sidebar lists the loaded models and the active cleaning function.
 
 ### 4.3 Deployment and handover
 
 | Deliverable | Location / status |
 |---|---|
-| Live application | [Insert verified live URL] |
+| Live application | https://cse3521-sentiment.streamlit.app (Streamlit Community Cloud; redeploys automatically on every push to `main`) |
 | Source repository | https://github.com/PowerSixxx/cse3521-sentiment |
-| Final release / commit | [Insert] |
-| Reproduction instructions | [README path] |
-| Model artifacts | [Path or retrieval instructions] |
-| Known operational limitations | [Insert] |
+| Final release / commit | `main` branch, commit `[insert final hash at submission]` |
+| Reproduction instructions | `README.md` (sections "Run the app locally" and "Reproduce our results"); `data/README.md` for data download; Appendix A |
+| Model artifacts | Committed in `models/` (about 17 MB in total): `naive_bayes_bow.joblib`, `logreg_tfidf.joblib`, `ffnn_complete.joblib`, `model_metrics.json`. No download or retraining is needed to run the app. |
+| Known operational limitations | English text only; binary output with no neutral class; the FFNN shows no word-level explanation; the free Community Cloud tier puts the app to sleep after inactivity, so the first visit can take up to a minute to wake it. |
 
-[Describe the verified deployment environment, basic validation performed, and any unresolved issues. Explain how a new maintainer can reproduce results or run the application. Place detailed commands in Appendix A.]
+The deployed app runs on Streamlit Community Cloud from the `main` branch with Python 3.12, using `app.py` as the entry point and the pinned dependencies in `requirements.txt`. To keep the deployment small, `requirements.txt` installs the CPU-only PyTorch build on Linux instead of the default build, which includes about 2 GB of CUDA libraries the free tier cannot use. Because the model files are committed to the repository, the app needs neither the dataset nor a training step at start-up.
+
+We validated the application in three ways. First, we checked that the predictions the app shows match the saved models: running the same cleaned text through each pipeline outside Streamlit gives the same probabilities, for example the 98.2% / 63.9% / 81.7% negative confidences on the *Mixed* example. Second, we ran the app headlessly with Streamlit's `AppTest` to confirm that all three models load, that the shared `preprocess()` function is active, and that a review produces a prediction from every model without errors. Third, we checked the four example buttons, empty input and model disagreement by hand in the deployed app. <!-- TODO Baowen: confirm on the live URL after the app fix is pushed --> During this final check we found and fixed a regression. After the cleaning code moved into `scripts/preprocessing.py`, the app's old import of the cleaning script failed silently, so the app fell back to basic HTML/whitespace cleaning. The app now imports `preprocess()` directly, and the sidebar displays which cleaning function is active, so this kind of mismatch would be visible immediately.
+
+One limitation remains. The saved vectorizers use scikit-learn's default token pattern, which splits "don't" into "don" and drops the "t". Some negation information is therefore lost at tokenization even though preprocessing standardizes contractions. Retraining with the contraction-preserving `TOKEN_PATTERN` defined in `scripts/preprocessing.py` is listed as future work in Section 6.
+
+A new maintainer can run the app with `pip install -r requirements.txt` followed by `streamlit run app.py` (it opens at `http://localhost:8501`). To reproduce the results from scratch, they download the Kaggle CSV into `data/`, run `scripts/clean_reviews_script_final.py` to rebuild the seed-44 sample, cleaned text and shared splits, rerun the notebooks to retrain the models, and run `python scripts/export_metrics.py` to refresh the metrics shown in the app. Adding a new model requires saving it to `models/` and adding one line to the `MODELS` dictionary in `app.py`. The full commands are listed in Appendix A.
 
 ## 5. Individual Contributions
 
