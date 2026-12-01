@@ -166,7 +166,7 @@ Design Choices:
 3. Activation Functions: ReLU allows for non-linear relationship decision boundaries and sigmoid output provides an interpretable result.
 4. Output layer: We kept the binary classification generic, we did not want to penalize or encourage the boundary towards negative or positive sentiment.
 5. Loss function: This loss functions penalized negative sentiment that is predicted incorrectly heavier. This is done as there is a significant imbalance between positive and negative sentiment.
-6. Optimizer and learning rate: Hyperparameter search tuned result. Learning rate kept small to not overshoot configuration settings.
+6. Optimizer and learning rate: Hyperparameter search tuned result. Learning rate kept small to not overshoot configuration initially, AdamW optimizer allows for adaptive learning rates.
 7. Batch size and epochs: Hyperparameter search tuned result.
 8. Regularization / early stopping : Hyperparameter search tuned result.
    
