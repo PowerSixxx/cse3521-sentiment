@@ -136,10 +136,10 @@ Both models performed well, but Logistic Regression was the better-performing cl
 
 | Model | Positive F1 | Negative precision | Negative recall | Negative F1 |
 |---|---:|---:|---:|---:|
-| Majority class | — | — | — | — |
-| Multinomial NB | — | — | — | — |
-| Logistic Regression | — | — | — | — |
-| FFNN | — | — | — | — |
+| Majority class | 0.91 | 0.00 | 0.00 | 0.00 |
+| Multinomial NB | 0.95 | 0.71 | 0.80 | 0.75 |
+| Logistic Regression | 0.96 | 0.76 | 0.82 | 0.79 |
+| FFNN | 0.96 | 0.76 | 0.83 | 0.80 |
 
 [Interpret the differences in aggregate and class-specific performance. Identify the best model according to the primary metric, quantify its improvement in percentage points, and discuss whether the same model is best for both classes. Explain relevant trade-offs in computational cost and interpretability. Avoid attributing performance differences to architecture alone when feature representations also differ.]
 
