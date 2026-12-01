@@ -141,7 +141,7 @@ Both models performed well, but Logistic Regression was the better-performing cl
 | Logistic Regression | 0.96 | 0.76 | 0.82 | 0.79 |
 | FFNN | 0.96 | 0.76 | 0.83 | 0.80 |
 
-[Interpret the differences in aggregate and class-specific performance. Identify the best model according to the primary metric, quantify its improvement in percentage points, and discuss whether the same model is best for both classes. Explain relevant trade-offs in computational cost and interpretability. Avoid attributing performance differences to architecture alone when feature representations also differ.]
+Table 6 offers a performance review across all models specifically testing against negative sentiment review error. This specific breakdown highlights which model is the most suitable for business needs where focus on negative sentiment is prioritized. Our approach focused on maximizing macro F1 score which is optimized between both positive and negative sentiment. The models can be tuned to have higher weights for negative sentiment by adjusting decision boundaries. A typical neutral decision boundary would be 0.5; however, with a disproportionate quantity of positive reviews, the decision boundary can be optimized accordingly. One notable improvement of the FFNN model versus the logistic regression model is its ability have a near identical positive F1 score while also improving negative recall and negative F1 scores slightly. The FFNN model offers marginal improvement without sacrificing positive sentiment accuracy. 
 
 ### 3.3 Final deep model and training behavior
 
@@ -149,19 +149,35 @@ Both models performed well, but Logistic Regression was the better-performing cl
 
 | Component | Configuration |
 |---|---|
-| Input representation and dimension | [Insert] |
-| Hidden layers and units | [Insert] |
-| Activation functions / output | [Insert] |
-| Loss function / class weighting | [Insert] |
-| Optimizer / learning rate | [Insert] |
-| Batch size / epochs | [Insert] |
-| Dropout / weight decay | [Insert] |
-| Early stopping / selection metric | [Insert] |
-| Classification threshold | [Insert] |
+| Input representation and dimension | TF-IDF feature vectors; dimension determined by the fitted vocabulary size |
+| Hidden layers and units | 2 fully connected hidden layers with 64 and 32 neurons, respectively |
+| Activation functions | 	ReLU for both hidden layers; sigmoid for output probability during inference |
+| Output layer | Single neuron producing a binary classification logit; classification threshold of 0.50 |
+| Loss function | Class-weighted binary cross-entropy with logits (BCEWithLogitsLoss), using balanced class weights |
+| Optimizer and learning rate | AdamW optimizer with a learning rate of 0.0001 |
+| Batch size and epochs | Batch size of 256; maximum of 50 epochs |
+| Regularization / early stopping | Dropout of 30% and 20% for the respective hidden layers; weight decay of 0.074989421; early stopping with a patience of 5 epochs based on validation loss |
 
-![Training and validation loss across epochs.](figures/m4_loss_curves.png){width=75%}
+![Figure 1. Training and validation loss curves](figures/ffnn_loss_curves.png){width=80%}
 
-[Discuss convergence, generalization, checkpoint selection and the relationship between loss and classification metrics. Explain the model's advantages and limitations relative to classical approaches. If it uses TF-IDF, clarify that it does not directly model token sequences.]
+Design Choices:
+1. TF-IDF feature vectors: For presentation and consistency purposes, we wanted to utilize an existing TF-IDF approach utilized in combination with logistic-regression in order to accurately interpret cost benefits between models.
+2. Hidden Layers & Units: Generally, the design choice was to keep the width and depth small as the FFNN complexity is minimal with a TF-IDF approach. A simpler approach is easier to compute, also based on hyperparameter search data, two hidden layers is most effective.
+3. Activation Functions: ReLU allows for non-linear relationship decision boundaries and sigmoid output provides an interpretable result.
+4. Output layer: We kept the binary classification generic, we did not want to penalize or encourage the boundary towards negative or positive sentiment.
+5. Loss function: This loss functions penalized negative sentiment that is predicted incorrectly heavier. This is done as there is a significant imbalance between positive and negative sentiment.
+6. Optimizer and learning rate: Hyperparameter search tuned result. Learning rate kept small to not overshoot configuration settings.
+7. Batch size and epochs: Hyperparameter search tuned result.
+8. Regularization / early stopping : Hyperparameter search tuned result.
+   
+
+**Advantage:** 
+
+The most substantial improvement to a FFNN approach over classical models for our application would be the ability for FFNN models to learn patterns in non-linear relationships. This is most significant when meaning from reviews is derived by words in context, rather than words on their own. However, the practical benefit of this feature depends on the data. If the majority of the reviews have positive sentiment, and utilize language that is not bound to context. Then the practical benefit of the model would be low as the relationship is generally linear. However, in our application, there were a few cases of language bound to context. An improvement to false predictions is visible by the corresponding confusion matrix relative to other model matrices. 
+
+**Limitation:** 
+
+The largest drawback to this approach would be the initial compute cost of hyperparameter tuning. The model is heavily reliant on tuned hyperparameters. For example, the FFNN approach can easily result in overfitting due to the ability for FFNN to adapt to non-linear patterns. It is crucial to add dropout between each hidden layer to generalize the model. Tweaking these parameters can be costly as dropout is one of many parameters, and the total combinations that exist is large. 
 
 ### 3.4 Error analysis and limitations
 
